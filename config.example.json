@@ -1,0 +1,78 @@
+{
+  "_说明": "完整示例：423 自习室，155 优先、154 兜底。",
+  "layout_curl_file": "layout.curl",
+  "lib_id": 126535,
+  "prefer_names": [
+    "155",
+    "154"
+  ],
+  "socket_reversed": [
+    126549
+  ],
+  "watch": {
+    "interval_ms": 3000,
+    "duration_min": 30,
+    "jitter_ms": 800
+  },
+  "targets": [
+    {
+      "name": "423-155",
+      "overrides": {
+        "variables": {
+          "libId": 126535,
+          "seatKey": "31,10"
+        }
+      }
+    },
+    {
+      "name": "423-154",
+      "overrides": {
+        "variables": {
+          "libId": 126535,
+          "seatKey": "31,6"
+        }
+      }
+    }
+  ],
+  "detect": {
+    "success_keywords": [],
+    "failure_keywords": [
+      "已满",
+      "已被",
+      "占用",
+      "失败",
+      "验证码"
+    ],
+    "not_yet_keywords": [
+      "未到",
+      "还没到",
+      "预约时间",
+      "尚未开始"
+    ],
+    "auth_keywords": [
+      "请先登录",
+      "未登录",
+      "登录已过期",
+      "token失效",
+      "access denied",
+      "40001"
+    ],
+    "dup_keywords": [
+      "重复",
+      "已预约",
+      "已经预约",
+      "已预定",
+      "已经预定",
+      "订单已存在"
+    ],
+    "cooldown_keywords": [
+      "5分钟",
+      "5 分钟",
+      "冷却",
+      "不能再次预约",
+      "稍后再试",
+      "请稍后"
+    ]
+  },
+  "log_dir": "logs"
+}
