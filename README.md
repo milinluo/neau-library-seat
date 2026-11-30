@@ -261,7 +261,7 @@ H5 页面必须在微信里打开，微信的登录态外部程序拿不到，�
 | `sniper.py` | 请求模板解析、DNS 兜底、连接复用、结果判定 |
 | `小白版.md` | 保姆级图文教程（第一次用看这个） |
 | `capture.md` | 抓包手册（Charles / 手机 / 浏览器） |
-| `seats_423.json` / `seats_524.json` | 座位号 → seat_key 对照表 |
+| 座位图 | 运行时从选座系统实时拉取；`seats_*.json` 仅为本地静态缓存，不随仓库分发 |
 | `config.easy.json` / `config.example.json` | 配置模板 |
 | `selftest.py` | 离线自检 |
 | `抢座面板.bat` | **唯一入口**，双击启动图形界面 |
