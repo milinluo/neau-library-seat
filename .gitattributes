@@ -1,0 +1,6 @@
+*.pem text eol=lf
+*.key text eol=lf
+*.cer binary
+*.py text eol=crlf
+*.bat text eol=crlf
+*.md text eol=lf

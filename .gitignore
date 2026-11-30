@@ -1,0 +1,33 @@
+# 敏感文件：里面有你的登录票据（等于账号密码），永远不要提交
+*.curl
+*.curl.txt
+config.json
+
+# 运行产物
+logs/
+__pycache__/
+*.pyc
+*.log
+_screenshot*.png
+面板截图.png
+
+# 打包产物
+build/
+dist/
+*.spec
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 抓包证书与私钥：本地保留，绝不入库（含 CA/叶子私钥与 DER 证书）
+certs/
+
+# 桌面图标资源（二进制，非程序运行依赖）
+assets/
+
+# 发布产物
+release/
+
