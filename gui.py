@@ -125,8 +125,8 @@ class App:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("东农 · 图书馆抢座面板")
-        self.root.geometry("620x940")
-        self.root.minsize(540, 720)
+        self.root.geometry("620x880")
+        self.root.minsize(540, 680)
         self.root.configure(bg=BG)
 
         self.cfg = self.load_cfg()
@@ -294,6 +294,8 @@ class App:
         self.exp_label = tk.Label(sub, text="", bg=BG, fg="#8290a3",
                                   font=("Microsoft YaHei UI", 9))
         self.exp_label.pack(side="left")
+        ttk.Button(sub, text="清理并退出", style="Ghost.TButton",
+                   command=self.cleanup_and_exit).pack(side="right")
         self.update_expiry_label()
 
         # --- 房间 ---
@@ -309,8 +311,6 @@ class App:
                    command=lambda: self.set_all(True)).pack(side="left", padx=(10, 4))
         ttk.Button(bar, text="全不选", style="Ghost.TButton",
                    command=lambda: self.set_all(False)).pack(side="left")
-        self.sel_var = tk.StringVar(value="已选 0 个")
-        tk.Label(bar, textvariable=self.sel_var, bg=CARD, fg="#8290a3").pack(side="right")
 
         self.room_area = tk.Frame(card1, bg=CARD, padx=12, pady=4)
         self.room_area.pack(fill="x")
@@ -367,11 +367,11 @@ class App:
         # --- 座位图 / 概览 ---
         mid = tk.Frame(self.root, bg=CARD, highlightthickness=1,
                        highlightbackground="#dde3ec")
-        mid.pack(fill="both", expand=True, padx=16, pady=(0, 6))
+        mid.pack(fill="both", expand=False, padx=16, pady=(0, 6))
 
         mid.grid_rowconfigure(0, weight=1)
         mid.grid_columnconfigure(0, weight=1)
-        self.canvas = tk.Canvas(mid, background=CARD, highlightthickness=0)
+        self.canvas = tk.Canvas(mid, background=CARD, highlightthickness=0, height=245)
         self.canvas.grid(row=0, column=0, sticky="nsew", padx=(6, 0), pady=(6, 0))
         self.vbar = ttk.Scrollbar(mid, orient="vertical", command=self.canvas.yview)
         self.vbar.grid(row=0, column=1, sticky="ns", pady=(6, 0), padx=(0, 2))
@@ -392,26 +392,27 @@ class App:
             tk.Label(row, bg=COLORS[status], width=2, height=1).pack(side="left")
             tk.Label(row, text=" " + STATUS_TEXT[status], bg=BG,
                      fg="#475467").pack(side="left")
-        tk.Label(legend, text="滚轮上下滑动", bg=BG, fg="#a8b1bf").pack(side="right")
 
         foot = ttk.Frame(self.root, padding=(16, 4))
         foot.pack(fill="x")
         self.dot = tk.Label(foot, text="●", fg="#98a2b3", bg=BG,
                             font=("Microsoft YaHei UI", 11))
         self.dot.pack(side="left")
-        ttk.Button(foot, text="清理并退出", style="Ghost.TButton",
-                   command=self.cleanup_and_exit).pack(side="right")
         self.status_var = tk.StringVar(value="准备就绪，正在读取自习室列表…")
         ttk.Label(foot, textvariable=self.status_var, style="Status.TLabel",
                   padding=(4, 0)).pack(side="left")
 
-        log_wrap = ttk.Frame(self.root, padding=(16, 0, 16, 10))
+        log_wrap = ttk.Frame(self.root, padding=(16, 0, 16, 20))
         log_wrap.pack(fill="x")
         mono = tkfont.Font(family="Consolas", size=9)
         self.log_box = tk.Text(log_wrap, height=6, state="disabled", bg="#101828",
                                fg="#d0d5dd", insertbackground="#d0d5dd",
-                               relief="flat", font=mono, padx=10, pady=8)
-        self.log_box.pack(fill="x")
+                               relief="flat", font=mono, padx=10, pady=6)
+        self.log_scroll = ttk.Scrollbar(log_wrap, orient="vertical",
+                                        command=self.log_box.yview)
+        self.log_box.configure(yscrollcommand=self.log_scroll.set)
+        self.log_scroll.pack(side="right", fill="y")
+        self.log_box.pack(side="left", fill="x", expand=True)
 
     def on_wheel(self, event):
         step = -3 if event.delta > 0 else 3
@@ -433,6 +434,8 @@ class App:
         first_load = not old
         for w in self.room_area.winfo_children():
             w.destroy()
+        for c in range(3):
+            self.room_area.grid_columnconfigure(c, weight=1, uniform="room")
         self.room_check = {}
         for i, room in enumerate(rooms):
             if first_load:
@@ -447,7 +450,7 @@ class App:
                            selectcolor="#ffffff",
                            fg="#344054" if room["open"] else "#b0b7c3",
                            command=self.on_selection_change).grid(
-                row=i // 2, column=i % 2, sticky="w", padx=(0, 10), pady=1)
+                row=i // 3, column=i % 3, sticky="w", padx=(0, 6), pady=1)
             self.room_check[room["id"]] = var
         self.log(f"共 {len(rooms)} 个自习室，"
                  f"{sum(1 for r in rooms if r['open'])} 个开放")
@@ -467,7 +470,6 @@ class App:
 
     def on_selection_change(self):
         rooms = self.selected_rooms()
-        self.sel_var.set(f"已选 {len(rooms)} 个")
         if len(rooms) == 1:
             self.lib_id = rooms[0]["id"]
             threading.Thread(target=self.load_seats_once,
@@ -478,13 +480,10 @@ class App:
             self.canvas.yview_moveto(0)
             self.canvas.configure(scrollregion=(0, 0, 1, 1))
             self.draw_placeholder()
-            self.status_var.set(f"已选 {len(rooms)} 个自习室，点“开始等待空位”后显示空位概览")
+            self.status_var.set("")
 
     def draw_placeholder(self):
         self.hbar.grid_remove()
-        self.canvas.create_text(24, 20, anchor="nw", fill="#b0b7c3",
-                                font=("Microsoft YaHei UI", 10),
-                                text="勾一个自习室：看座位图\n勾多个：看各房间空位数")
 
     def load_seats_once(self, lib_id):
         try:
