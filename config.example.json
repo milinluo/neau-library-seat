@@ -74,5 +74,7 @@
       "请稍后"
     ]
   },
-  "log_dir": "logs"
+  "log_dir": "logs",
+  "capture_seconds": 180,
+  "_capture_seconds_comment": "点“自动抓包”后最多等多少秒；网络慢可以调大"
 }

@@ -17,6 +17,7 @@ import json
 import os
 import queue
 import re
+import socket
 import sys
 import threading
 import time
@@ -125,8 +126,8 @@ class App:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("东农 · 图书馆抢座面板")
-        self.root.geometry("620x880")
-        self.root.minsize(540, 680)
+        self.root.geometry("620x600")
+        self.root.minsize(540, 520)
         self.root.configure(bg=BG)
 
         self.cfg = self.load_cfg()
@@ -169,6 +170,7 @@ class App:
 
         self.setup_style()
         self.build_ui()
+        self._fit_window()
         self._fix_leftover_proxy()
         self.root.after(100, self.drain)
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -454,6 +456,7 @@ class App:
             self.room_check[room["id"]] = var
         self.log(f"共 {len(rooms)} 个自习室，"
                  f"{sum(1 for r in rooms if r['open'])} 个开放")
+        self._fit_window()
         self.on_selection_change()
 
     def set_all(self, value: bool):
@@ -674,6 +677,16 @@ class App:
         else:
             self.log(f"自动抓包没成功：{cap.error or '未知原因'}")
 
+    def _fit_window(self):
+        """按内容高度调整窗口，避免未登录时底部留一大片空白。"""
+        try:
+            self.root.update_idletasks()
+            need = self.root.winfo_reqheight()
+            if abs(need - self.root.winfo_height()) > 8:
+                self.root.geometry(f"620x{need}")
+        except Exception:
+            pass
+
     def _fix_leftover_proxy(self):
         """上次被强杀时系统代理可能还指着本程序，启动时修掉。"""
         try:
@@ -681,7 +694,17 @@ class App:
         except Exception:
             return
         server = str(saved.get("server") or "")
-        if server.startswith("127.0.0.1:889"):
+        if not server.startswith("127.0.0.1:889"):
+            return
+        # 只有端口确实没人监听（上次被强杀）才关闭，避免误伤用户自己的代理
+        alive = False
+        try:
+            with socket.socket() as sock:
+                sock.settimeout(0.3)
+                alive = sock.connect_ex(("127.0.0.1", int(server.rsplit(":", 1)[-1]))) == 0
+        except Exception:
+            pass
+        if not alive:
             winproxy.write_proxy(0, server, saved.get("override", ""))
             self.log("检测到上次异常残留的系统代理，已关闭")
 
